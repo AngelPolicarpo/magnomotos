@@ -14,13 +14,18 @@ npm run build    # gera a pasta dist/
 
 ### No ar
 
-https://angelpolicarpo.github.io/magnomotos/
+https://magnomotos.com/
 
 Cada `git push` na branch `main` publica de novo no GitHub Pages
-(`.github/workflows/deploy.yml`). O build usa `BASE_PATH=/magnomotos/` porque o site fica nessa subpasta.
+(`.github/workflows/deploy.yml`). O domínio está registrado na Umbler, com o DNS apontando para o GitHub:
 
-Para levar a outra hospedagem estática (Netlify, Vercel, Cloudflare Pages, Hostinger etc.) ou a um
-domínio próprio, rode `npm run build` sem `BASE_PATH` e publique a pasta `dist/`.
+| Tipo | Nome | Valor |
+| --- | --- | --- |
+| A | @ | 185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153 |
+| CNAME | www | angelpolicarpo.github.io |
+
+Para levar a outra hospedagem estática (Netlify, Vercel, Cloudflare Pages, Hostinger etc.),
+rode `npm run build` e publique a pasta `dist/`.
 
 ## Onde editar
 
