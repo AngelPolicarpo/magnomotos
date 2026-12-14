@@ -1,0 +1,20 @@
+{
+  "name": "magnomotos-site",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "dseg": "^0.46.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "pngjs": "^7.0.0",
+    "vite": "^8.4.3"
+  }
+}
