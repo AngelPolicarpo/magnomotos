@@ -57,8 +57,8 @@ Cada clique num link de WhatsApp dispara:
 
 - Conferir com o Magno a lista de modelos atendidos e os serviços citados (troca de película, LEDs, vedação etc.).
 - Se mudar de endereço (domínio próprio), trocar as URLs absolutas em `index.html`: `og:url`, `og:image`, `canonical` e o JSON-LD.
-- Se tiver: horário, Instagram, fotos reais da bancada e depoimentos de clientes. Isso aumenta a confiança.
-- Os dados legais (Magnomotos Eletrônica, CNPJ, bairro e CEP) estão no rodapé de `index.html` e no JSON-LD. Se mudarem, trocar nos dois lugares.
+- Se tiver: horário, fotos reais da bancada e depoimentos de clientes. Isso aumenta a confiança.
+- Os dados legais (Magnomotos Eletrônica, CNPJ, bairro e CEP) e as redes sociais estão no rodapé de `index.html` e no JSON-LD (`sameAs`). Se mudarem, trocar nos dois lugares.
 
 ## Créditos
 

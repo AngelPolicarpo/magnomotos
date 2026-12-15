@@ -920,6 +920,25 @@ h3 {
   height: auto;
   margin-bottom: 12px;
 }
+.rodape-redes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rodape-redes a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+.rodape-redes .ico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
 .rodape-contato {
   display: grid;
   gap: 4px;
