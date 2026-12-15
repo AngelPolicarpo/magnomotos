@@ -4,6 +4,10 @@ Site de uma página para reparo e personalização de painéis digitais de moto.
 Um painel 3D (Three.js) acompanha a rolagem: liga com o autoteste, se desmonta em camadas,
 simula defeitos e vira um personalizador. Todo botão leva ao WhatsApp com a mensagem já escrita.
 
+No celular (tela em pé), cada seção é uma tela e a rolagem para em cada uma. O painel fica atrás
+do texto e vai sozinho até a posição de cada seção; o autoteste roda sozinho e as camadas do
+"Por dentro" viram botões numerados.
+
 ## Rodar e publicar
 
 ```bash

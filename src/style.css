@@ -105,9 +105,10 @@ a {
 
 #palco {
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto 0;
   width: 100%;
-  height: 100%;
+  height: 100vh;
+  height: 100lvh;
   z-index: 0;
   opacity: 0;
   transition: opacity 1.4s ease;
@@ -138,6 +139,10 @@ main,
 .rodape {
   position: relative;
   z-index: 2;
+}
+/* nada pode passar da largura da tela (no celular isso "afasta o zoom" da página inteira) */
+main {
+  overflow-x: clip;
 }
 
 /* ---------- tipografia ---------- */
@@ -508,6 +513,10 @@ h3 {
 .camadas li.ativo .camada-det .faz {
   margin-top: 6px;
   padding-bottom: 6px;
+}
+
+.camadas-nav {
+  display: none;
 }
 
 .guia {
@@ -963,9 +972,53 @@ h3 {
   }
 }
 
-/* ---------- retrato: painel em cima, texto embaixo ---------- */
+/* ---------- retrato (celular): uma tela por seção, painel atrás do texto ---------- */
 
 @media (max-aspect-ratio: 1/1) {
+  /* a rolagem para em cada seção */
+  html {
+    scroll-snap-type: y mandatory;
+  }
+  .hero,
+  .ignicao,
+  .dentro,
+  .defeito,
+  .monte,
+  .como,
+  .final {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  .rodape {
+    scroll-snap-align: end;
+  }
+
+  /* os capítulos longos viram uma tela; a animação roda sozinha */
+  .ignicao,
+  .dentro {
+    height: auto;
+  }
+  .fixo {
+    position: relative;
+    min-height: 100svh;
+  }
+
+  /* faixa escura em degradê atrás do texto, sobre o painel */
+  .hero::before,
+  .fixo::before,
+  .final::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 64%;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.84) 52%, rgba(0, 0, 0, 0) 100%);
+  }
+  .dentro .fixo::before {
+    height: 56%;
+  }
+
   .marca img {
     height: 50px;
   }
@@ -996,7 +1049,7 @@ h3 {
 
   .dentro-txt {
     top: auto;
-    bottom: 5svh;
+    bottom: 92px; /* acima do botão fixo do WhatsApp */
     transform: none;
     width: auto;
     right: var(--margem);
@@ -1004,9 +1057,62 @@ h3 {
   .dentro-intro {
     display: none;
   }
-  .camadas {
+  .camadas-nav {
+    display: flex;
+    gap: 7px;
     margin-top: 18px;
+    padding-left: 4px;
+  }
+  .camadas-nav button {
+    flex: 1;
+    height: 42px;
+    padding: 0;
+    transform: skewX(-12deg);
+    border: 1.5px solid var(--aco);
+    background: rgba(0, 0, 0, 0.6);
+    color: var(--cromo-3);
+    font-family: var(--seg7);
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition:
+      background-color 0.25s,
+      border-color 0.25s,
+      color 0.25s;
+  }
+  .camadas-nav button > span {
+    display: inline-block;
+    transform: skewX(12deg);
+  }
+  .camadas-nav button[aria-pressed='true'] {
+    background: var(--amarelo);
+    border-color: var(--amarelo);
+    color: #000;
+  }
+  .camadas {
+    margin-top: 16px;
     display: grid;
+  }
+  .camadas h3::before {
+    display: none;
+  }
+  .camadas h3 {
+    font-size: 1.22rem;
+    color: var(--cromo);
+  }
+  .camada-det p {
+    padding-left: 0;
+  }
+  /* todas as descrições abertas (só a ativa aparece): o bloco fica com altura fixa
+     e os botões não mudam de lugar ao trocar de camada */
+  .camada-det {
+    grid-template-rows: 1fr;
+  }
+  .camadas li .camada-det p:first-child {
+    margin-top: 8px;
+  }
+  .camadas li .camada-det .faz {
+    margin-top: 6px;
+    padding-bottom: 6px;
   }
   .camadas li {
     grid-area: 1 / 1;
@@ -1032,9 +1138,8 @@ h3 {
   .caixa {
     width: 100%;
     max-width: 640px;
-    background: rgba(0, 0, 0, 0.78);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
+    /* sem desfoque de fundo: sobre o 3D ele pesava muito no celular */
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.8) 0, rgba(0, 0, 0, 0.92) 180px);
     margin: 0 calc(var(--margem) * -1);
     padding: 26px var(--margem) 30px;
     width: auto;
@@ -1087,7 +1192,14 @@ h3 {
     padding: 0.95em 1.3em;
   }
   .btn-grande .btn-in {
-    padding: 1.1em 1.5em;
+    padding: 1.05em 1.1em;
+    font-stretch: 100%;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .final .btn {
+    margin-left: 4px;
+    max-width: calc(100% - 8px);
   }
   .duas {
     grid-template-columns: 1fr;

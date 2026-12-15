@@ -13,6 +13,10 @@ const range = (v, a, b) => clamp((v - a) / (b - a));
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const IDLE = 1300;
+const IGN_DUR = 4.4; // celular: duração do autoteste automático (s)
+const CAMADA_SEG = 3.6; // celular: tempo de cada camada na troca automática (s)
+// em desenvolvimento, ?hq desliga a redução automática de qualidade (para capturas de tela)
+const semAdaptar = import.meta.env.DEV && new URLSearchParams(location.search).has('hq');
 
 $('#ano').textContent = new Date().getFullYear();
 
@@ -194,7 +198,7 @@ try {
   document.documentElement.classList.add('no-webgl');
 }
 
-const lcd = new LCD(Math.min(innerWidth, innerHeight) < 700 ? 1024 : 2048);
+const lcd = new LCD(Math.min(innerWidth, innerHeight) < 700 ? 1536 : 2048);
 const L = {
   power: 0,
   allOn: false,
@@ -253,9 +257,9 @@ const POSES = {
     fora: P(0.4, 2.06, 0.2, 0.1, -0.42, 0, 1),
   },
   alto: {
-    hero: P(0, 0.42, 0, 0.16, -0.36, 0.02, 0.86),
-    ign: P(0, 0.32, 0.6, 0.02, 0, 0, 1),
-    dentro: P(0.14, 0.42, -0.5, 0.34, -0.95, 0.04, 0.62, 1),
+    hero: P(0, 0.44, 0, 0.16, -0.36, 0.02, 0.9),
+    ign: P(0, 0.36, 0.6, 0.02, 0, 0, 1),
+    dentro: P(0.06, 0.4, -0.3, 0.32, -0.92, 0.04, 0.74, 1),
     defeito: P(0, 0.56, 0, 0.06, -0.25, 0, 0.95),
     monte: P(0, 0.56, 0, 0.06, 0.25, 0, 0.95),
     como: P(0, 1.05, -3, 0.2, -0.5, 0, 0.7),
@@ -295,6 +299,23 @@ function layout() {
     [sec.partida.top + H, 'fora', 'lin'],
   ];
   marchasTop = $$('.marchas li').map((li) => top(li));
+  // display em miniatura na resolução real da tela (antes ficava borrado no celular)
+  for (const c of minis) {
+    const w = Math.round(c.canvas.clientWidth * Math.min(window.devicePixelRatio || 1, 3));
+    if (w > 0 && c.canvas.width !== w) {
+      c.canvas.width = w;
+      c.canvas.height = Math.round(w / 2);
+      miniPower = -1;
+    }
+  }
+}
+
+// celular: cada seção é uma tela; o painel vai até a pose da seção em que a tela parou
+const ZONA_POSE = { hero: 'hero', ignicao: 'ign', 'por-dentro': 'dentro', defeito: 'defeito', monte: 'monte', como: 'como', partida: 'final' };
+function poseCelular(y, zone) {
+  // passou da última tela (rodapé entrando): o painel sai por cima
+  if (y > sec.partida.top + 80) return POSES.alto.fora;
+  return POSES.alto[ZONA_POSE[zone]];
 }
 
 function poseAt(y) {
@@ -341,6 +362,22 @@ addEventListener(
 const passos = $$('.ign-passo');
 const barra = $('.ign-barra');
 const camadas = $$('.camadas li');
+// celular: as camadas viram botões numerados, que também trocam sozinhos até a pessoa tocar num deles
+const dentro = { sel: 0, auto: true, prox: 0 };
+const abas = camadas.map((li, i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.innerHTML = `<span>${i + 1}</span>`;
+  b.setAttribute('aria-label', li.querySelector('h3').textContent.trim());
+  b.setAttribute('aria-pressed', 'false');
+  b.addEventListener('click', () => {
+    dentro.sel = i;
+    dentro.auto = false;
+  });
+  $('.camadas-nav').append(b);
+  return b;
+});
+let ignInicio = -1;
 const marchas = $$('.marchas li');
 const guia = $('.guia');
 const guiaLine = $('.guia line');
@@ -370,6 +407,7 @@ function desenhaMini(force) {
     c.fillStyle = '#000';
     c.fillRect(0, 0, w, h);
     c.globalAlpha = clamp(L.power * 1.05);
+    c.imageSmoothingQuality = 'high';
     c.drawImage(lcd.canvas, 0, 0, w, h);
   }
 }
@@ -381,9 +419,20 @@ const GEARS = [0, 330, 205, 150, 115, 88, 74];
 const gearFor = (v) => (v < 1 ? 0 : v < 22 ? 1 : v < 38 ? 2 : v < 55 ? 3 : v < 72 ? 4 : v < 95 ? 5 : 6);
 const tmp = new THREE.Vector3();
 let last = performance.now();
-let frames = 0;
-let slow = 0;
-let downgraded = false;
+const qual = { n: 0, soma: 0, nivel: 0 };
+
+// reduz a qualidade em degraus, só se o aparelho estiver mesmo sofrendo
+function reduzQualidade(nivel) {
+  const dpr = stage.renderer.getPixelRatio();
+  if (nivel === 1) stage.maxDpr = Math.min(dpr, 1.5);
+  if (nivel === 2) {
+    stage.maxDpr = Math.min(dpr, 1.25);
+    panel.simplifyGlass();
+  }
+  if (nivel === 3) stage.bloom.enabled = false;
+  stage.resize();
+  panel.setResolution(stage.w, stage.h);
+}
 
 function frame(nowMs) {
   const t = nowMs / 1000;
@@ -397,15 +446,37 @@ function frame(nowMs) {
   topo.classList.toggle('rolou', y > 30);
   zapFixo.classList.toggle('ver', y > H * 0.85 && zone !== 'partida');
 
-  // ignição
-  const pIgn = range(y, sec.ignicao.top, sec.ignicao.end);
+  // ignição: no computador acompanha a rolagem; no celular roda sozinha quando a tela para na seção
+  let pIgn;
+  if (!tall) pIgn = range(y, sec.ignicao.top, sec.ignicao.end);
+  else if (zone === 'ignicao') {
+    if (ignInicio < 0) ignInicio = t + 0.5; // espera o painel chegar no lugar
+    pIgn = reduced ? 1 : clamp((t - ignInicio) / IGN_DUR);
+  } else {
+    if (zone === 'hero') ignInicio = -1;
+    pIgn = zone === 'hero' ? 0 : 1;
+  }
   barra.style.setProperty('--p', pIgn.toFixed(4));
   passoAtivo = setAtivo(passos, pIgn < 0.3 ? 0 : pIgn < 0.68 ? 1 : 2, passoAtivo);
 
   // por dentro
-  const pD = range(y, sec['por-dentro'].top, sec['por-dentro'].end);
-  const idxCamada = Math.min(camadas.length - 1, Math.floor(pD * camadas.length * 0.999));
+  let idxCamada;
+  if (!tall) {
+    const pD = range(y, sec['por-dentro'].top, sec['por-dentro'].end);
+    idxCamada = Math.min(camadas.length - 1, Math.floor(pD * camadas.length * 0.999));
+  } else {
+    if (zone === 'por-dentro' && dentro.auto && !reduced && cur.ex > 0.85) {
+      if (!dentro.prox) dentro.prox = t + CAMADA_SEG;
+      else if (t >= dentro.prox) {
+        dentro.sel = (dentro.sel + 1) % camadas.length;
+        dentro.prox = t + CAMADA_SEG;
+      }
+    } else if (zone !== 'por-dentro') dentro.prox = 0;
+    idxCamada = dentro.sel;
+  }
+  const camadaAntes = camadaAtiva;
   camadaAtiva = setAtivo(camadas, idxCamada, camadaAtiva);
+  if (camadaAtiva !== camadaAntes) abas.forEach((b, i) => b.setAttribute('aria-pressed', String(i === camadaAtiva)));
 
   // como funciona
   let m = 0;
@@ -431,7 +502,8 @@ function frame(nowMs) {
   L.ind.l = L.ind.r = false;
   for (const k in L.defects) L.defects[k] = false;
 
-  if (y < sec.ignicao.end + 1) {
+  const naIgnicao = tall ? zone === 'hero' || zone === 'ignicao' : y < sec.ignicao.end + 1;
+  if (naIgnicao) {
     // autoteste controlado pela rolagem
     const p = pIgn;
     power = smooth(range(p, 0.05, 0.15));
@@ -509,8 +581,8 @@ function frame(nowMs) {
   }
 
   /* ---- pose */
-  const target = poseAt(y);
-  const k = reduced ? 1 : 1 - Math.exp(-dt * 4.5);
+  const target = tall ? poseCelular(y, zone) : poseAt(y);
+  const k = reduced ? 1 : 1 - Math.exp(-dt * (tall ? 3.4 : 4.5));
   for (const key of KEYS) cur[key] += (target[key] - cur[key]) * k;
 
   const cam = stage.camera;
@@ -518,7 +590,8 @@ function frame(nowMs) {
   const halfH = dist * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
   const halfW = halfH * cam.aspect;
   let s = cur.s;
-  if (tall) s = Math.min(s, (halfW * 0.96) / 2.3);
+  // retrato: o painel ocupa a largura toda; girado, a projeção fica mais estreita e ele pode crescer
+  if (tall) s = Math.min(s, (halfW * 0.97) / (2.3 * Math.max(0.6, Math.cos(cur.ry))));
   else s *= clamp(cam.aspect / 1.7, 0.7, 1);
 
   pointer.sx += (pointer.x - pointer.sx) * (1 - Math.exp(-dt * 3));
@@ -541,16 +614,25 @@ function frame(nowMs) {
   stage.render();
 
   // linha-guia da camada ativa
-  const mostraGuia = zone === 'por-dentro' && y <= sec['por-dentro'].end + 10 && cur.ex > 0.85 && camadaAtiva >= 0;
+  const guiaOk = tall ? Math.abs(y - sec['por-dentro'].top) < H * 0.2 : y <= sec['por-dentro'].end + 10;
+  const mostraGuia = zone === 'por-dentro' && guiaOk && cur.ex > 0.85 && camadaAtiva >= 0;
   guia.classList.toggle('ver', mostraGuia);
   if (mostraGuia) {
     panel.anchorWorld(LAYER_ORDER[camadaAtiva], tmp);
     tmp.project(cam);
     const ax = ((tmp.x + 1) / 2) * stage.w;
     const ay = ((1 - tmp.y) / 2) * stage.h;
-    const h3 = camadas[camadaAtiva].querySelector('h3').getBoundingClientRect();
-    const sx = tall ? h3.left + 70 : h3.right + 16;
-    const sy = tall ? h3.top - 12 : h3.top + h3.height / 2;
+    let sx;
+    let sy;
+    if (tall) {
+      const r = abas[camadaAtiva].getBoundingClientRect();
+      sx = r.left + r.width / 2;
+      sy = r.top - 6;
+    } else {
+      const h3 = camadas[camadaAtiva].querySelector('h3').getBoundingClientRect();
+      sx = h3.right + 16;
+      sy = h3.top + h3.height / 2;
+    }
     guiaLine.setAttribute('x1', sx);
     guiaLine.setAttribute('y1', sy);
     guiaLine.setAttribute('x2', ax);
@@ -559,22 +641,15 @@ function frame(nowMs) {
     guiaDot.setAttribute('cy', ay);
   }
 
-  // qualidade adaptativa: se estiver pesado, reduz a resolução
-  // e, se ainda pesar, desliga o brilho (bloom)
-  frames++;
-  if (frames > 40 && frames < 420 && stage.bloom.enabled) {
-    slow += dt > 1 / 38 ? 1 : 0;
-    if (slow > 60) {
-      slow = 0;
-      if (!downgraded) {
-        downgraded = true;
-        stage.maxDpr = 1;
-        stage.resize();
-        panel.simplifyGlass();
-        panel.setResolution(stage.w, stage.h);
-      } else {
-        stage.bloom.enabled = false;
-      }
+  // qualidade adaptativa: média de quadros por segundo em janelas de 2 s, depois do carregamento
+  if (!semAdaptar && t > 3 && qual.nivel < 3 && document.visibilityState === 'visible') {
+    qual.n++;
+    qual.soma += dt;
+    if (qual.soma >= 2) {
+      const fps = qual.n / qual.soma;
+      qual.n = 0;
+      qual.soma = 0;
+      if (fps < 24) reduzQualidade(++qual.nivel);
     }
   }
 
@@ -586,8 +661,13 @@ function frame(nowMs) {
 layout();
 atualizaMensagens();
 addEventListener('resize', () => {
-  stage?.resize();
-  if (stage) panel.setResolution(stage.w, stage.h);
+  // a barra de endereço do celular muda só a altura visível; o palco usa a altura grande (lvh)
+  if (stage && (stage.w !== stage.canvas.clientWidth || stage.h !== stage.canvas.clientHeight)) {
+    stage.resize();
+    panel.setResolution(stage.w, stage.h);
+    qual.n = 0;
+    qual.soma = 0;
+  }
   layout();
 });
 new ResizeObserver(() => layout()).observe(document.body);

@@ -80,9 +80,12 @@ export class Stage {
   }
 
   resize() {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, w < 800 ? 1.75 : 2, this.maxDpr);
+    // tamanho do próprio canvas: no celular ele usa a altura grande da tela (100lvh),
+    // então a barra de endereço aparecendo ou sumindo não obriga a refazer o 3D
+    const w = this.canvas.clientWidth || window.innerWidth;
+    const h = this.canvas.clientHeight || window.innerHeight;
+    // resolução real da tela até 2x (acima disso o ganho visual é pequeno e o custo alto)
+    const dpr = Math.min(window.devicePixelRatio || 1, 2, this.maxDpr);
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
     this.composer.setPixelRatio(dpr);

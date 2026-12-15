@@ -925,7 +925,7 @@ export class Panel3D {
     // que continua nítido por baixo (transmissão real borra o que está atrás)
     this.lensMat = new THREE.MeshPhysicalMaterial({
       color: 0x000000, roughness: 0.03, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02,
-      envMapIntensity: 1.4, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+      envMapIntensity: 1.4, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false,
     });
     const m = new THREE.Mesh(extrude(roundedPath(scalePts(OUTLINE, 0.985, 0.975), 0.13), 0.03, 0.012, 4), this.lensMat);
     m.position.z = 0.205;
