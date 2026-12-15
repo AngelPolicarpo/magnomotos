@@ -888,25 +888,72 @@ h3 {
 /* ---------- rodapé ---------- */
 
 .rodape {
-  display: grid;
-  gap: 6px;
   padding: 56px var(--margem) 110px;
   border-top: 1px solid #16191c;
   background: #000;
   font-size: 0.95rem;
+  color: var(--cromo-2);
 }
-.rodape img {
-  width: 150px;
-  height: auto;
-  margin-bottom: 10px;
+.rodape p {
+  margin: 0;
+  text-wrap: pretty;
 }
 .rodape a {
   color: var(--cromo);
+  text-decoration: none;
+  background: linear-gradient(var(--amarelo), var(--amarelo)) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.25s;
 }
-.copy {
+.rodape a:hover {
+  background-size: 100% 1px;
+}
+.rodape-topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 28px 48px;
+}
+.rodape-marca img {
+  display: block;
+  width: 150px;
+  height: auto;
+  margin-bottom: 12px;
+}
+.rodape-contato {
+  display: grid;
+  gap: 4px;
+  font-style: normal;
+}
+.rodape-contato a {
+  justify-self: start;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.rodape-legal {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 32px;
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid #16191c;
   color: var(--cromo-3);
-  font-size: 0.85rem;
-  margin-top: 10px;
+  font-size: 0.82rem;
+}
+.rodape-legal .credito {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: end;
+}
+@media (max-width: 700px) {
+  .rodape-legal {
+    grid-template-columns: 1fr;
+  }
+  .rodape-legal .credito {
+    grid-column: auto;
+    grid-row: auto;
+    margin-top: 12px;
+  }
 }
 
 /* ---------- WhatsApp fixo ---------- */
