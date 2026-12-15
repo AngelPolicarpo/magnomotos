@@ -51,7 +51,7 @@ Cada clique num link de WhatsApp dispara:
 - `dataLayer.push({ event: 'whatsapp_click', origem })` para Google Tag Manager / GA4;
 - `fbq('track', 'Contact', { origem })` se o Meta Pixel estiver instalado.
 
-`origem` diz de onde veio o clique: `topo`, `hero`, `defeito`, `personalizar`, `final`, `rodape` ou `flutuante`.
+`origem` diz de onde veio o clique: `topo`, `hero`, `defeito`, `personalizar`, `final` ou `flutuante`.
 
 ## Pendências com o Magno
 
